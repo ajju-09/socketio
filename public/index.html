@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat App</title>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+      }
+
+      body {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* Main Container */
+      .chat-container {
+        background: #fff;
+        width: 400px;
+        height: 600px;
+        border-radius: 12px;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* Header */
+      h1 {
+        background: #4f46e5;
+        color: white;
+        padding: 15px;
+        text-align: center;
+        font-size: 20px;
+      }
+
+      /* Username Box */
+      #username {
+        display: flex;
+        padding: 10px;
+        gap: 5px;
+        border-bottom: 1px solid #ddd;
+      }
+
+      #username input {
+        flex: 1;
+        padding: 8px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        outline: none;
+      }
+
+      #username button {
+        background: #4f46e5;
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      #username button:hover {
+        background: #4338ca;
+      }
+
+      /* Messages Area */
+      #msg {
+        flex: 1;
+        list-style: none;
+        padding: 15px;
+        overflow-y: auto;
+        background: #f9fafb;
+      }
+
+      #msg li {
+        margin-bottom: 10px;
+        padding: 8px 10px;
+        background: #e0e7ff;
+        border-radius: 6px;
+        font-size: 14px;
+        max-width: 80%;
+        word-wrap: break-word;
+      }
+
+      #msg li strong {
+        color: #3730a3;
+      }
+
+      /* Message Form */
+      #form {
+        display: flex;
+        padding: 10px;
+        border-top: 1px solid #ddd;
+        background: #fff;
+      }
+
+      #input {
+        flex: 1;
+        padding: 8px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+        outline: none;
+      }
+
+      #input:focus {
+        border-color: #4f46e5;
+      }
+
+      #form button {
+        margin-left: 8px;
+        background: #22c55e;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      #form button:hover {
+        background: #16a34a;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Main Chat Container -->
+    <div class="chat-container">
+      <!-- Header -->
+      <h1>Simple Chat App</h1>
+
+      <!-- Username Section -->
+      <div id="username">
+        <input
+          type="text"
+          name="username"
+          id="username-input"
+          placeholder="Enter your username"
+        />
+        <button id="btn-username">Set Username</button>
+      </div>
+
+      <!-- Messages -->
+      <ul id="msg"></ul>
+
+      <!-- Message Input -->
+      <form action="#" id="form">
+        <input
+          type="text"
+          name="text"
+          id="input"
+          placeholder="Enter message..."
+        />
+        <button>Send</button>
+      </form>
+    </div>
+
+    <!-- Socket Script (UNCHANGED) -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+      const ul = document.getElementById("msg");
+      const input = document.getElementById("input");
+      const form = document.getElementById("form");
+      const usernameInput = document.getElementById("username-input");
+      const setUsername = document.getElementById("btn-username");
+
+      let defaultUsername = "GOOGLE";
+
+      setUsername.addEventListener("click", () => {
+        const username = usernameInput.value.trim().toUpperCase();
+
+        if (username) {
+          socket.emit("set username", username);
+          defaultUsername = username;
+          username.value = "";
+        }
+      });
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const message = input.value.trim();
+        if (message) {
+          // broadcast message
+          socket.emit("chat message", message);
+          input.value = "";
+        }
+      });
+
+      // listing incoming message
+      socket.on("chat message", (data) => {
+        const item = document.createElement("li");
+        item.innerHTML = `<strong>${data.username}:</strong> ${data.message}`;
+        ul.appendChild(item);
+        ul.scrollTop = ul.scrollHeight;
+      });
+
+      // handle user join notification
+      socket.on("user joined", (data) => {
+        const item = document.createElement("li");
+        if (data.oldUsername === "GOOGLE") {
+          item.textContent = `${data.newUsername} has joined the chat`;
+        } else {
+          item.textContent = `${data.oldUsername} is now known as ${data.newUsername}`;
+        }
+
+        ul.appendChild(item);
+        ul.scrollTop = ul.scrollHeight;
+      });
+
+      // handle user leave notification
+      socket.on("user left", (data) => {
+        const item = document.createElement("li");
+        item.textContent = `${data.username} has left the chat`;
+        ul.appendChild(item);
+        ul.scrollTop = ul.scrollHeight;
+      });
+    </script>
+  </body>
+</html>
